@@ -26,7 +26,7 @@ Verify changes by hand in a browser at desktop width and below 768px. Once `FORM
 ## Architecture
 
 - `state` is the single source of truth: `tasks`, `filters`, `ui` (open move menu, pending delete, dragged card, in-flight send) and `nextNumber`. Change state, then call `renderBoard()`.
-- `buildColumns()` creates the four column shells once. `renderBoard()` replaces only their cards, badges and the header summary. Badges count filtered tasks; the summary counts all tasks.
+- `buildColumns()` creates the four column shells once. `renderBoard()` replaces their cards and badges, updates the KPI boxes and tabs, and redraws the Timeline or Status panel when it is the active tab (`state.ui.tab`). Badges and the timeline follow the filters; KPIs and Status count all tasks.
 - Card events are delegated on `#board` through `data-action` and `data-id`. Re-rendering destroys the focused element, so `renderBoard()` restores focus by those two attributes, and handlers call `focusControl()` when focus should move elsewhere.
 - Cards are built as HTML strings: pass every value through `escapeHtml()`.
 - `handleSubmit()` is optimistic: `addTask()` puts the card on the board before `notifyNewTask()` runs, and a failed send only shows a warning toast. `notifyNewTask()` throws without sending while the endpoint contains `YOUR_EMAIL`, and treats HTTP 200 with `success` other than `"true"` as a failure.

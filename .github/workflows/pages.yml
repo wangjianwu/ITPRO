@@ -23,6 +23,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check site files
+        run: |
+          test -f index.html
+          if grep -nE 'AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|sk-[A-Za-z0-9_-]{32,}|BEGIN [A-Z ]*PRIVATE KEY' index.html; then
+            echo 'Possible secret found in index.html' >&2
+            exit 1
+          fi
+
       # Publish only the app; the other files in the repository stay off the site.
       - name: Collect site files
         run: |

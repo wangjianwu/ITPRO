@@ -4,37 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>IT PMO — Kanban Board (Demo)</title>
+<meta name="claude:search" content="A demo project-management dashboard for a fictitious IT PMO with a Kanban board, KPI boxes, a due-date timeline and status charts. Cute retro style in a blue palette; all data is made up.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://formsubmit.co; img-src data:; base-uri 'none'; form-action 'none'">
 <style>
-/* ===================== Design tokens ===================== */
+/* ===================== Design tokens (retro, blue palette) ===================== */
 :root {
-  --blue-900: #0a2450;
-  --blue-800: #0f346f;
-  --blue-700: #15489a;
+  --ink: #14254a;
+  --blue-900: #10295c;
+  --blue-700: #1f4fa8;
   --blue-500: #2f6fd6;
-  --blue-200: #bcd2f5;
-  --blue-100: #dde9fb;
-  --blue-50: #f2f6fd;
-  --white: #ffffff;
-  --text: #14213a;
-  --muted: #4d5a73;
-  --border: #cbd6e8;
+  --blue-200: #bcd6ff;
+  --blue-100: #dceaff;
+  --cream: #fff8e7;
+  --paper: #fffdf6;
+  --pink: #ffd3e0;
+  --mint: #cdf3df;
+  --butter: #ffe79a;
+  --lilac: #e6dcff;
+  --muted: #4a5573;
 
   --prio-critical: #c62828;
-  --prio-high: #d68a00;
+  --prio-high: #b86e00;
   --prio-medium: #2f6fd6;
-  --prio-low: #8a909c;
+  --prio-low: #6f7685;
 
-  --danger: #b3261e;
-  --danger-bg: #fdecea;
-  --success: #1d6b3a;
-  --warning: #8a5a00;
+  --st-backlog: #8a6fd1;
+  --st-progress: #2f6fd6;
+  --st-blocked: #d2456a;
+  --st-done: #1f8a5b;
+
+  --danger: #a81f18;
+  --success: #17603a;
+  --warning: #7a4b00;
 
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 24px;
-  --radius: 8px;
+  --radius: 14px;
+  --line: 2.5px solid var(--ink);
+  --shadow: 4px 4px 0 var(--ink);
+  --font-display: "Courier New", "Lucida Console", ui-monospace, monospace;
 }
 
 /* ===================== Base ===================== */
@@ -42,174 +53,268 @@
 [hidden] { display: none; }
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 14px;
+  font-family: ui-rounded, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  font-size: 15px;
   line-height: 1.45;
-  color: var(--text);
-  background: var(--blue-50);
+  color: var(--ink);
+  background: var(--cream) radial-gradient(#e9dcb8 1.2px, transparent 1.3px) 0 0 / 22px 22px;
 }
 h1, h2, h3, p { margin: 0; }
+h1, h2, .kpi-value, .tab, .task-id { font-family: var(--font-display); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-:focus-visible { outline: 3px solid var(--blue-500); outline-offset: 2px; }
-.app-header :focus-visible { outline-color: var(--white); }
+:focus-visible { outline: 3px solid var(--blue-500); outline-offset: 3px; }
+.app-header :focus-visible { outline-color: var(--butter); }
 .visually-hidden {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
 
 .btn {
-  border: 1px solid var(--blue-700);
-  background: var(--white);
-  color: var(--blue-800);
-  border-radius: var(--radius);
+  border: var(--line);
+  background: var(--paper);
+  border-radius: 10px;
   padding: var(--space-2) var(--space-3);
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform .12s ease-out, box-shadow .12s ease-out;
 }
 .btn:hover { background: var(--blue-100); }
-.btn-primary { background: var(--blue-700); color: var(--white); }
-.btn-primary:hover { background: var(--blue-800); }
+.btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+.btn-primary { background: var(--butter); }
+.btn-primary:hover { background: #ffdc66; }
 .btn:disabled { opacity: .6; cursor: progress; }
-.btn-small { padding: 2px var(--space-2); font-size: 12px; }
+.btn-small { padding: 3px var(--space-2); font-size: 12px; box-shadow: 2px 2px 0 var(--ink); }
 
 /* ===================== Header ===================== */
 .app-header {
   background: var(--blue-900);
-  color: var(--white);
-  padding: var(--space-3) var(--space-5);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-5);
+  color: var(--paper);
+  padding: var(--space-4) var(--space-5);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4);
+  border-bottom: 8px solid var(--butter);
+  box-shadow: 0 6px 0 var(--pink), 0 9px 0 var(--ink);
 }
-.wordmark { font-size: 22px; letter-spacing: .04em; }
+.brand { flex: 1 1 320px; }
+.wordmark { font-size: 30px; letter-spacing: .08em; text-shadow: 3px 3px 0 var(--blue-500); }
 .demo-note { font-size: 12px; color: var(--blue-200); }
-.summary {
-  display: flex; flex-wrap: wrap; gap: var(--space-2);
-  margin: 0 0 0 auto; padding: 0; list-style: none;
+.mascot { width: 62px; height: 62px; animation: bob 2.4s ease-in-out infinite; }
+.mascot .eye { animation: blink 4s steps(1) infinite; transform-origin: center; transform-box: fill-box; }
+.app-header .btn { color: var(--ink); }
+
+/* ===================== KPI boxes ===================== */
+.kpis {
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4);
+  margin: 0; padding: 30px var(--space-4) var(--space-4); list-style: none;
 }
-.summary li {
-  background: var(--blue-800);
-  border-radius: var(--radius);
-  padding: var(--space-1) var(--space-3);
+.kpi {
+  border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  animation: pop .45s cubic-bezier(.2,.8,.2,1) both;
+  transition: transform .15s ease-out;
 }
-.summary strong { margin-left: var(--space-1); }
+.kpi:hover { transform: translateY(-4px) rotate(-.6deg); }
+.kpi:nth-child(1) { background: var(--blue-100); }
+.kpi:nth-child(2) { background: var(--mint); animation-delay: .05s; }
+.kpi:nth-child(3) { background: var(--lilac); animation-delay: .1s; }
+.kpi:nth-child(4) { background: var(--pink); animation-delay: .15s; }
+.kpi:nth-child(5) { background: var(--butter); animation-delay: .2s; }
+.kpi:nth-child(6) { background: var(--paper); animation-delay: .25s; }
+.kpi-label { display: flex; justify-content: space-between; font-weight: 700; font-size: 13px; }
+.kpi-value { display: block; font-size: 52px; font-weight: 700; line-height: 1.1; }
+.kpi-note { display: block; font-size: 12px; color: var(--muted); }
+
+/* ===================== Tabs ===================== */
+.tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-4); border-bottom: var(--line); }
+.tab {
+  border: var(--line); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--blue-100); padding: var(--space-2) var(--space-5);
+  min-height: 44px; font-weight: 700; font-size: 16px;
+  transition: transform .15s ease-out;
+}
+.tab:hover { transform: translateY(-3px); }
+.tab[aria-selected="true"] { background: var(--blue-900); color: var(--paper); }
 
 /* ===================== Layout ===================== */
 .layout { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4); }
-.sidebar {
-  flex: 0 0 310px;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: var(--space-4);
+.sidebar, .window {
+  background: var(--paper); border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
+.sidebar { flex: 0 0 300px; padding: var(--space-4); animation: rise .3s cubic-bezier(.2,.8,.2,1); }
 .content { flex: 1; min-width: 0; }
+.panel { animation: rise .3s cubic-bezier(.2,.8,.2,1); }
 
 /* ===================== Form ===================== */
 .form-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
 .field { margin-bottom: var(--space-3); }
-.field label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+.field label { display: block; font-weight: 700; margin-bottom: var(--space-1); }
 input, select, textarea {
-  width: 100%;
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: var(--space-2);
+  width: 100%; background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: var(--space-2);
 }
 textarea { resize: vertical; min-height: 72px; }
-[aria-invalid="true"] { border-color: var(--danger); }
+[aria-invalid="true"] { border-color: var(--danger); border-style: dashed; }
 .error { color: var(--danger); font-size: 12px; }
 
 /* ===================== Filter bar ===================== */
-.filters {
-  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
+.filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3); margin-bottom: var(--space-4); }
 .filters .field { flex: 1 1 180px; margin: 0; }
 
 /* ===================== Board ===================== */
-.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
 .column {
-  background: var(--blue-100);
-  border: 2px solid transparent;
-  border-radius: var(--radius);
-  padding: var(--space-2);
-  min-height: 240px;
+  border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: var(--space-2); min-height: 240px; background: var(--paper);
 }
-.column.drop-target { border: 2px dashed var(--blue-700); background: var(--blue-200); }
+.column:nth-child(1) { background: var(--lilac); }
+.column:nth-child(2) { background: var(--blue-100); }
+.column:nth-child(3) { background: var(--pink); }
+.column:nth-child(4) { background: var(--mint); }
+.column.drop-target { outline: 4px dashed var(--blue-700); outline-offset: 3px; }
 .column h2 {
   display: flex; justify-content: space-between; align-items: center;
-  font-size: 15px; color: var(--blue-900); padding: var(--space-1) var(--space-1) var(--space-3);
+  font-size: 16px; padding: var(--space-1) var(--space-1) var(--space-3);
 }
 .badge {
-  background: var(--blue-800); color: var(--white);
-  border-radius: 999px; padding: 0 var(--space-2); min-width: 26px;
-  text-align: center; font-size: 12px;
+  background: var(--ink); color: var(--paper); border-radius: 999px;
+  padding: 0 var(--space-2); min-width: 28px; text-align: center; font-size: 13px;
 }
-.cards { display: flex; flex-direction: column; gap: var(--space-2); }
+.cards { display: flex; flex-direction: column; gap: var(--space-3); }
 .empty { color: var(--muted); text-align: center; padding: var(--space-4) 0; }
 
 /* ===================== Cards ===================== */
 .card {
-  background: var(--white);
-  border: 1px solid var(--border);
-  border-left: 5px solid var(--prio-low);
-  border-radius: var(--radius);
-  padding: var(--space-3);
-  cursor: grab;
-  overflow-wrap: anywhere;
+  background: var(--paper); border: 2px solid var(--ink); border-left: 9px solid var(--prio-low);
+  border-radius: 12px; padding: var(--space-3); cursor: grab; overflow-wrap: anywhere;
+  box-shadow: 3px 3px 0 rgba(20, 37, 74, .85);
+  transition: transform .15s ease-out;
 }
+.card:hover { transform: translateY(-3px) rotate(.4deg); }
+.card.pop { animation: pop .4s cubic-bezier(.2,1.4,.4,1); }
 .card.dragging { opacity: .5; }
 .card.prio-critical { border-left-color: var(--prio-critical); }
 .card.prio-high { border-left-color: var(--prio-high); }
 .card.prio-medium { border-left-color: var(--prio-medium); }
 .card.prio-low { border-left-color: var(--prio-low); }
 .card-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
-.task-id { font-size: 11px; color: var(--muted); font-weight: 600; }
-.icon-btn {
-  border: 0; background: transparent; color: var(--muted);
-  font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 4px;
-}
-.icon-btn:hover { background: var(--danger-bg); color: var(--danger); }
-.card h3 { font-size: 14px; margin: var(--space-1) 0 var(--space-2); }
+.task-id { font-size: 11px; color: var(--muted); font-weight: 700; }
+.icon-btn { border: 0; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
+.icon-btn:hover { background: var(--pink); color: var(--danger); }
+.card h3 { font-size: 15px; margin: var(--space-1) 0 var(--space-2); }
 .meta { font-size: 12px; color: var(--muted); }
 .tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0; }
-.pill, .tag, .overdue {
-  font-size: 11px; font-weight: 600; border-radius: 999px;
-  padding: 1px var(--space-2); border: 1px solid;
-}
-.pill-critical { background: #fdecea; border-color: var(--prio-critical); color: #8e1b1b; }
-.pill-high { background: #fff4dc; border-color: var(--prio-high); color: #6e4600; }
-.pill-medium { background: var(--blue-100); border-color: var(--prio-medium); color: var(--blue-800); }
-.pill-low { background: #eff0f3; border-color: var(--prio-low); color: #3f4550; }
-.tag { background: var(--blue-50); border-color: var(--border); color: var(--blue-900); }
-.overdue { background: var(--danger-bg); border-color: #f0b8b3; color: var(--danger); }
+.pill, .tag, .overdue { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px var(--space-2); border: 1.5px solid; }
+.pill-critical { background: #ffe3e0; border-color: var(--prio-critical); color: #8e1b1b; }
+.pill-high { background: #fff0cc; border-color: var(--prio-high); color: #6e4600; }
+.pill-medium { background: var(--blue-100); border-color: var(--prio-medium); color: var(--blue-900); }
+.pill-low { background: #eef0f4; border-color: var(--prio-low); color: #3f4550; }
+.tag { background: var(--cream); border-color: var(--ink); }
+.overdue { background: var(--danger); border-color: var(--danger); color: #fff; }
 .card-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
 
-/* ===================== Toasts ===================== */
+/* ===================== Timeline ===================== */
+.window { padding: var(--space-4); margin-bottom: var(--space-4); }
+.window h2 { font-size: 18px; margin-bottom: var(--space-1); }
+.caption { font-size: 12px; color: var(--muted); margin-bottom: var(--space-3); }
+.tl-row, .tl-axis { display: grid; grid-template-columns: minmax(180px, 30%) 1fr 110px; gap: var(--space-3); align-items: center; }
+.tl-project { font-size: 14px; margin: var(--space-4) 0 var(--space-1); padding-bottom: var(--space-1); border-bottom: 2px dashed var(--ink); }
+.tl-list { list-style: none; margin: 0; padding: 0; }
+.tl-row { padding: var(--space-1) 0; }
+.tl-name { overflow-wrap: anywhere; font-weight: 700; font-size: 13px; }
+.tl-name span { display: block; font-weight: 400; font-size: 11px; color: var(--muted); }
+.tl-track { position: relative; height: 22px; background: var(--cream); border: 2px solid var(--ink); border-radius: 999px; }
+.tl-axis .tl-track { height: 20px; background: none; border: 0; font-size: 11px; color: var(--muted); }
+.tl-tick { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.tl-bar { position: absolute; top: 4px; bottom: 4px; border-radius: 999px; background: var(--blue-500); transform-origin: left; }
+.tl-bar.late { background: repeating-linear-gradient(45deg, var(--danger) 0 5px, #ff9d96 5px 10px); }
+.tl-today { position: absolute; top: -4px; bottom: -4px; width: 0; border-left: 2px dashed var(--ink); }
+.tl-mark {
+  position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px;
+  border: 2px solid var(--ink); border-radius: 5px; transform: rotate(45deg);
+}
+.tl-when { font-size: 12px; font-weight: 700; }
+.tl-when.late { color: var(--danger); }
+.st-backlog { background: var(--st-backlog); }
+.st-in-progress { background: var(--st-progress); }
+.st-blocked { background: var(--st-blocked); }
+.st-done { background: var(--st-done); }
+
+/* ===================== Status ===================== */
+.status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.donut-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-5); }
+.donut { width: 190px; height: 190px; }
+.donut text { font-family: var(--font-display); font-weight: 700; fill: var(--ink); }
+.legend { list-style: none; margin: 0; padding: 0; }
+.legend li { display: flex; align-items: center; gap: var(--space-2); padding: 3px 0; }
+.swatch { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 4px; }
+.bar-row { display: grid; grid-template-columns: 70px 1fr 28px; align-items: center; gap: var(--space-2); margin: var(--space-3) 0; font-weight: 700; }
+.meter { height: 18px; border: 2px solid var(--ink); border-radius: 999px; background: var(--cream); overflow: hidden; }
+.fill { display: block; height: 100%; transform-origin: left; }
+.fill.prio-critical { background: var(--prio-critical); }
+.fill.prio-high { background: var(--prio-high); }
+.fill.prio-medium { background: var(--prio-medium); }
+.fill.prio-low { background: var(--prio-low); }
+.fill.progress { background: repeating-linear-gradient(90deg, var(--st-done) 0 10px, #2fb07a 10px 14px); }
+.health { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.health article { border: 2px solid var(--ink); border-radius: 12px; padding: var(--space-3); background: #fff; }
+.health h3 { font-size: 14px; margin-bottom: var(--space-2); }
+.health p { font-size: 12px; margin-top: var(--space-2); }
+.flag { display: inline-block; font-weight: 700; font-size: 12px; border: 2px solid var(--ink); border-radius: 999px; padding: 0 var(--space-2); }
+.flag-off { background: var(--pink); }
+.flag-risk { background: var(--butter); }
+.flag-on { background: var(--mint); }
+.intro .tl-bar, .intro .fill { animation: grow .7s ease-out both; }
+.intro .donut { animation: spin-in .7s ease-out both; }
+
+/* ===================== Toasts and confetti ===================== */
 .toasts {
   position: fixed; right: var(--space-4); bottom: var(--space-4);
   display: flex; flex-direction: column; gap: var(--space-2);
   max-width: min(360px, calc(100vw - 32px)); z-index: 10;
 }
 .toast {
-  color: var(--white); border-radius: var(--radius);
-  padding: var(--space-3) var(--space-4); box-shadow: 0 4px 14px rgba(10, 36, 80, .3);
+  color: #fff; border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: var(--space-3) var(--space-4); animation: rise .3s cubic-bezier(.2,.8,.2,1);
 }
 .toast-success { background: var(--success); }
 .toast-warning { background: var(--warning); }
+.confetti {
+  position: fixed; top: -12px; width: 10px; height: 14px; border: 1.5px solid var(--ink);
+  pointer-events: none; z-index: 20; animation: fall 1.4s ease-in forwards;
+}
+
+/* ===================== Motion ===================== */
+@keyframes bob { 50% { transform: translateY(-6px); } }
+@keyframes blink { 94% { transform: scaleY(.15); } 97% { transform: none; } }
+@keyframes pop { from { opacity: 0; transform: scale(.85); } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes grow { from { transform: scaleX(0); } }
+@keyframes spin-in { from { opacity: 0; transform: rotate(-120deg) scale(.7); } }
+@keyframes fall { to { transform: translateY(105vh) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none; transition: none; }
+  .mascot, .mascot .eye { animation: none; }
+  .confetti { display: none; }
+}
 
 /* ===================== Responsive ===================== */
+@media (max-width: 1200px) {
+  .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .health { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 1100px) {
   .layout { flex-direction: column; align-items: stretch; }
   .sidebar { flex: none; }
 }
 @media (max-width: 767px) {
   .app-header { padding: var(--space-3) var(--space-4); }
-  .summary { margin-left: 0; }
-  .board { grid-template-columns: minmax(0, 1fr); }
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .kpi-value { font-size: 40px; }
+  .tab { flex: 1; padding: var(--space-2); }
+  .board, .status-grid, .health { grid-template-columns: minmax(0, 1fr); }
   .column { min-height: 0; }
+  .tl-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); }
+  .tl-row .tl-track { grid-column: 1 / -1; grid-row: 2; }
+  .tl-axis { display: none; }
 }
 </style>
 </head>
@@ -217,13 +322,27 @@ textarea { resize: vertical; min-height: 72px; }
 
 <!-- ===================== Header ===================== -->
 <header class="app-header">
-  <div>
+  <svg class="mascot" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#ffe79a" d="M7 0h2v2H7z"/><path fill="#fff8e7" d="M8 2H7v1h2V2zM2 3h12v9H2z"/>
+    <path fill="#10295c" d="M3 4h10v6H3z"/>
+    <path class="eye" fill="#cdf3df" d="M5 5h2v2H5zM9 5h2v2H9z"/>
+    <path fill="#ffd3e0" d="M6 8h4v1H6zM0 6h2v3H0zM14 6h2v3h-2z"/>
+    <path fill="#bcd6ff" d="M4 12h3v4H4zM9 12h3v4H9z"/>
+  </svg>
+  <div class="brand">
     <h1 class="wordmark">IT PMO</h1>
-    <p class="demo-note">Demo/training tool. No data is saved: refreshing the page resets the board to the demo tasks.</p>
+    <p class="demo-note">Demo/training tool for a fictitious bank. No data is saved: refreshing the page resets the board to the demo tasks.</p>
   </div>
-  <ul class="summary" id="summary" aria-label="Task summary"></ul>
-  <button type="button" class="btn" id="toggle-form" aria-expanded="false" aria-controls="sidebar">+ Add Task</button>
+  <button type="button" class="btn btn-primary" id="toggle-form" aria-expanded="false" aria-controls="sidebar">+ Add Task</button>
 </header>
+
+<ul class="kpis" id="kpis" aria-label="Key figures for all tasks"></ul>
+
+<div class="tabs" id="tabs" role="tablist" aria-label="Views">
+  <button type="button" class="tab" role="tab" id="tab-board" data-tab="board" aria-controls="panel-board">Board</button>
+  <button type="button" class="tab" role="tab" id="tab-timeline" data-tab="timeline" aria-controls="panel-timeline">Timeline</button>
+  <button type="button" class="tab" role="tab" id="tab-status" data-tab="status" aria-controls="panel-status">Status</button>
+</div>
 
 <main class="layout">
   <!-- ===================== Add Task form ===================== -->
@@ -279,7 +398,7 @@ textarea { resize: vertical; min-height: 72px; }
 
   <div class="content">
     <!-- ===================== Filter bar ===================== -->
-    <section aria-label="Filters">
+    <section aria-label="Filters" id="filter-section">
       <form class="filters" id="filter-form">
         <div class="field">
           <label for="filter-project">Project</label>
@@ -298,7 +417,11 @@ textarea { resize: vertical; min-height: 72px; }
     </section>
 
     <!-- ===================== Kanban board ===================== -->
-    <section class="board" id="board" aria-label="Kanban board"></section>
+    <div class="panel" id="panel-board" role="tabpanel" aria-labelledby="tab-board">
+      <section class="board" id="board" aria-label="Kanban board"></section>
+    </div>
+    <div class="panel" id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline" hidden></div>
+    <div class="panel" id="panel-status" role="tabpanel" aria-labelledby="tab-status" hidden></div>
   </div>
 </main>
 
@@ -326,7 +449,7 @@ const CATEGORIES = ["Application Development", "Infrastructure", "Cybersecurity"
 const state = {
   tasks: [],
   filters: { project: "", assignee: "", priority: "" },
-  ui: { moveOpenId: null, confirmDeleteId: null, draggingId: null, sending: false },
+  ui: { tab: "board", moveOpenId: null, confirmDeleteId: null, draggingId: null, sending: false, freshId: null },
   nextNumber: 1
 };
 
@@ -396,6 +519,242 @@ function applyFilters(tasks) {
     (!needle || t.assignee.toLowerCase().includes(needle)));
 }
 
+/* ===================== KPI boxes ===================== */
+const KPIS = [
+  ["total", "Total tasks", "\u25A6", "across all projects"],
+  ["done", "Complete", "\u2605", "of all tasks"],
+  ["progress", "In progress", "\u25B6", "being worked on"],
+  ["blocked", "Blocked", "\u25A0", "need help"],
+  ["overdue", "Overdue", "\u25B2", "past due, not done"],
+  ["soon", "Due in 7 days", "\u25F7", "not done yet"]
+];
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const countStatus = (tasks, status) => tasks.filter((t) => t.status === status).length;
+const percent = (part, whole) => (whole ? Math.round((part / whole) * 100) : 0);
+
+function kpiValues() {
+  const { tasks } = state;
+  const today = isoDate();
+  const week = isoDate(7);
+  return {
+    total: tasks.length,
+    done: percent(countStatus(tasks, "Done"), tasks.length),
+    progress: countStatus(tasks, "In Progress"),
+    blocked: countStatus(tasks, "Blocked"),
+    overdue: tasks.filter(isOverdue).length,
+    soon: tasks.filter((t) => t.status !== "Done" && t.dueDate >= today && t.dueDate <= week).length
+  };
+}
+
+function buildKpis() {
+  byId("kpis").innerHTML = KPIS.map(([key, label, icon, note]) => `
+    <li class="kpi">
+      <span class="kpi-label">${label}<span aria-hidden="true">${icon}</span></span>
+      <span class="kpi-value" id="kpi-${key}">0${key === "done" ? "%" : ""}</span>
+      <span class="kpi-note">${note}</span>
+    </li>`).join("");
+}
+
+/* Counts from the number on screen to the new one. */
+function countUp(el, target, suffix) {
+  if (el.dataset.target === String(target)) return;
+  el.dataset.target = target;
+  const from = parseInt(el.textContent, 10) || 0;
+  const token = (el.countToken || 0) + 1;
+  el.countToken = token;
+  if (reducedMotion()) { el.textContent = `${target}${suffix}`; return; }
+  const started = performance.now();
+  const step = (now) => {
+    if (el.countToken !== token) return;
+    const t = Math.min(Math.max((now - started) / 600, 0), 1);
+    el.textContent = `${Math.round(from + (target - from) * (1 - (1 - t) ** 3))}${suffix}`;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  // Animation frames can stall (hidden tab), so always land on the final number.
+  setTimeout(() => {
+    if (el.countToken !== token) return;
+    el.countToken = token + 1;
+    el.textContent = `${target}${suffix}`;
+  }, 700);
+}
+
+function renderKpis() {
+  const values = kpiValues();
+  KPIS.forEach(([key]) => countUp(byId(`kpi-${key}`), values[key], key === "done" ? "%" : ""));
+}
+
+/* ===================== Timeline ===================== */
+function daysFromToday(iso) {
+  const utc = (value) => { const [y, m, d] = value.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((utc(iso) - utc(isoDate())) / 86400000);
+}
+
+const statusClass = (status) => `st-${status.toLowerCase().replace(/ /g, "-")}`;
+const plural = (n) => `${n} day${n === 1 ? "" : "s"}`;
+
+function renderTimeline() {
+  const tasks = applyFilters(state.tasks);
+  const offsets = tasks.map((t) => daysFromToday(t.dueDate));
+  const min = Math.min(0, ...offsets) - 4;
+  const max = Math.max(0, ...offsets) + 6;
+  const at = (days) => (((days - min) / (max - min)) * 100).toFixed(2);
+
+  const ticks = [1, 2, 3, 4].map((i) => Math.round(min + ((max - min) * i) / 5))
+    .filter((days) => Math.abs(days) > (max - min) / 12)
+    .concat(0)
+    .map((days) => `<span class="tl-tick" style="left:${at(days)}%">${days === 0 ? "Today" : escapeHtml(formatDate(isoDate(days)).slice(0, 6))}</span>`)
+    .join("");
+
+  const row = (task) => {
+    const days = daysFromToday(task.dueDate);
+    const late = isOverdue(task);
+    let when = days === 0 ? "Due today" : days > 0 ? `Due in ${plural(days)}` : `Due ${plural(-days)} ago`;
+    if (late) when = `\u25B2 ${plural(-days)} late`;
+    if (task.status === "Done") when = "\u2713 Done";
+    const bar = task.status === "Done" ? "" :
+      `<span class="tl-bar${late ? " late" : ""}" style="left:${at(Math.min(0, days))}%;width:${(Math.abs(days) / (max - min) * 100).toFixed(2)}%"></span>`;
+    return `
+      <li class="tl-row">
+        <span class="tl-name">${escapeHtml(task.title)}<span>${escapeHtml(task.id)} · ${escapeHtml(task.assignee)} · ${escapeHtml(task.status)} · ${escapeHtml(formatDate(task.dueDate))}</span></span>
+        <span class="tl-track" aria-hidden="true">${bar}<span class="tl-today" style="left:${at(0)}%"></span><span class="tl-mark ${statusClass(task.status)}" style="left:${at(days)}%"></span></span>
+        <span class="tl-when${late ? " late" : ""}">${when}</span>
+      </li>`;
+  };
+
+  const groups = PROJECTS.map((project) => {
+    const rows = tasks.filter((t) => t.project === project)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    return rows.length
+      ? `<h3 class="tl-project">${escapeHtml(project)}</h3><ul class="tl-list">${rows.map(row).join("")}</ul>` : "";
+  }).join("");
+
+  const legend = STATUSES.map((s) => `<li><span class="swatch ${statusClass(s)}"></span>${s}</li>`).join("");
+
+  byId("panel-timeline").innerHTML = `
+    <div class="window">
+      <h2>Project timeline</h2>
+      <p class="caption">Each diamond is a due date; the bar shows the time from today, striped when late. Follows the filters above.</p>
+      <ul class="legend donut-wrap">${legend}</ul>
+      ${tasks.length ? `<div class="tl-axis" aria-hidden="true"><span></span><span class="tl-track">${ticks}</span><span></span></div>${groups}` : '<p class="empty">No tasks</p>'}
+    </div>`;
+}
+
+/* ===================== Status ===================== */
+function donutSvg(counts, total) {
+  let used = 0;
+  const arcs = counts.map(([status, count]) => {
+    if (!count) return "";
+    const share = (count / total) * 100;
+    const arc = `<circle cx="60" cy="60" r="44" fill="none" pathLength="100" stroke-width="22"
+      stroke="var(--st-${statusClass(status) === "st-in-progress" ? "progress" : statusClass(status).slice(3)})"
+      stroke-dasharray="${Math.max(share - 1, 0.5)} ${100 - Math.max(share - 1, 0.5)}" stroke-dashoffset="${-used}"
+      transform="rotate(-90 60 60)"><title>${status}: ${count}</title></circle>`;
+    used += share;
+    return arc;
+  }).join("");
+  return `<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="Tasks by status, ${total} in total">
+    ${arcs}<text x="60" y="64" text-anchor="middle" font-size="24">${total}</text>
+    <text x="60" y="78" text-anchor="middle" font-size="9">tasks</text></svg>`;
+}
+
+function projectHealth(tasks) {
+  if (tasks.some(isOverdue)) return ["off", "\u25B2 Off track"];
+  if (tasks.some((t) => t.status === "Blocked")) return ["risk", "\u25A0 At risk"];
+  return ["on", "\u2713 On track"];
+}
+
+function renderStatus() {
+  const { tasks } = state;
+  const total = tasks.length;
+  const counts = STATUSES.map((s) => [s, countStatus(tasks, s)]);
+  const legend = counts.map(([status, count]) =>
+    `<li><span class="swatch ${statusClass(status)}"></span>${status}: <strong>${count}</strong> (${percent(count, total)}%)</li>`).join("");
+
+  const open = tasks.filter((t) => t.status !== "Done");
+  const byPriority = PRIORITIES.map((p) => [p, open.filter((t) => t.priority === p).length]);
+  const most = Math.max(1, ...byPriority.map(([, n]) => n));
+  const bars = byPriority.map(([priority, count]) => `
+    <div class="bar-row"><span>${priority}</span>
+      <span class="meter" aria-hidden="true"><span class="fill prio-${priority.toLowerCase()}" style="width:${percent(count, most)}%"></span></span>
+      <span>${count}</span></div>`).join("");
+
+  const projects = PROJECTS.map((project) => {
+    const own = tasks.filter((t) => t.project === project);
+    if (!own.length) return `<article><h3>${escapeHtml(project)}</h3><p>No tasks</p></article>`;
+    const done = countStatus(own, "Done");
+    const [level, label] = projectHealth(own);
+    return `
+      <article>
+        <h3>${escapeHtml(project)}</h3>
+        <span class="flag flag-${level}">${label}</span>
+        <p>${done} of ${own.length} done (${percent(done, own.length)}%)</p>
+        <div class="meter" aria-hidden="true"><span class="fill progress" style="width:${percent(done, own.length)}%"></span></div>
+      </article>`;
+  }).join("");
+
+  byId("panel-status").innerHTML = `
+    <div class="status-grid">
+      <div class="window"><h2>Where the work is</h2><p class="caption">All tasks by status.</p>
+        <div class="donut-wrap">${donutSvg(counts, total)}<ul class="legend">${legend}</ul></div></div>
+      <div class="window"><h2>Open work by priority</h2><p class="caption">Tasks not yet done.</p>${bars}</div>
+    </div>
+    <div class="window"><h2>Project health</h2>
+      <p class="caption">Off track: a task is overdue. At risk: a task is blocked. Otherwise on track.</p>
+      <div class="health">${projects}</div></div>`;
+}
+
+/* ===================== Tabs ===================== */
+const TABS = ["board", "timeline", "status"];
+let introTimer = 0;
+
+function renderTabs() {
+  TABS.forEach((name) => {
+    const selected = state.ui.tab === name;
+    const tab = byId(`tab-${name}`);
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    byId(`panel-${name}`).hidden = !selected;
+  });
+  byId("filter-section").hidden = state.ui.tab === "status";
+}
+
+function setTab(name) {
+  state.ui.tab = name;
+  const panel = byId(`panel-${name}`);
+  clearTimeout(introTimer);
+  panel.classList.add("intro");
+  introTimer = setTimeout(() => panel.classList.remove("intro"), 900);
+  renderBoard();
+}
+
+function handleTabKeydown(event) {
+  const index = TABS.indexOf(state.ui.tab);
+  const next = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TABS.length - 1 }[event.key];
+  if (next === undefined) return;
+  event.preventDefault();
+  const name = TABS[(next + TABS.length) % TABS.length];
+  setTab(name);
+  byId(`tab-${name}`).focus();
+}
+
+/* A short burst when a task reaches Done. */
+function celebrate() {
+  if (reducedMotion()) return;
+  const colours = ["#ffd3e0", "#cdf3df", "#ffe79a", "#bcd6ff", "#e6dcff"];
+  for (let i = 0; i < 36; i++) {
+    const piece = document.createElement("span");
+    piece.className = "confetti";
+    piece.setAttribute("aria-hidden", "true");
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.background = colours[i % colours.length];
+    piece.style.animationDelay = `${Math.random() * 0.35}s`;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 2000);
+  }
+}
+
 /* ===================== Rendering ===================== */
 function renderCard(task) {
   const id = escapeHtml(task.id);
@@ -416,7 +775,7 @@ function renderCard(task) {
     : `<button type="button" class="icon-btn" data-action="ask-delete" data-id="${id}" aria-label="Delete task ${id}">×</button>`;
 
   return `
-    <article class="card prio-${prio}" draggable="true" data-card="${id}" aria-label="${id}: ${title}">
+    <article class="card prio-${prio}${state.ui.freshId === task.id ? " pop" : ""}" draggable="true" data-card="${id}" aria-label="${id}: ${title}">
       <div class="card-top">
         <span class="task-id">${id}</span>
         <span class="card-actions">${deleteControl}</span>
@@ -435,14 +794,6 @@ function renderCard(task) {
         ${moveOptions}
       </div>
     </article>`;
-}
-
-function renderSummary() {
-  const items = [["Total", state.tasks.length]]
-    .concat(STATUSES.map((s) => [s, state.tasks.filter((t) => t.status === s).length]))
-    .concat([["Overdue", state.tasks.filter(isOverdue).length]]);
-  byId("summary").innerHTML = items
-    .map(([label, count]) => `<li>${escapeHtml(label)}<strong>${count}</strong></li>`).join("");
 }
 
 /* Builds the four column shells once; renderBoard() fills them. */
@@ -467,7 +818,11 @@ function renderBoard() {
     column.querySelector(".cards").innerHTML =
       tasks.map(renderCard).join("") || '<p class="empty">No tasks</p>';
   });
-  renderSummary();
+  state.ui.freshId = null;
+  renderKpis();
+  renderTabs();
+  if (state.ui.tab === "timeline") renderTimeline();
+  if (state.ui.tab === "status") renderStatus();
 
   if (focusKey) focusControl(focusKey.id, focusKey.action);
 }
@@ -490,6 +845,7 @@ function showToast(message, type = "success") {
 function addTask(data) {
   const task = { id: nextTaskId(), ...data };
   state.tasks.push(task);
+  state.ui.freshId = task.id;
   renderBoard();
   return task;
 }
@@ -499,7 +855,9 @@ function moveTask(id, status) {
   if (!task || !STATUSES.includes(status) || task.status === status) return;
   task.status = status;
   state.ui.moveOpenId = null;
+  state.ui.freshId = id;
   renderBoard();
+  if (status === "Done") celebrate();
 }
 
 function deleteTask(id) {
@@ -752,6 +1110,13 @@ function init() {
   byId("board").addEventListener("keydown", handleBoardKeydown);
   setupDragAndDrop();
 
+  byId("tabs").addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-tab]");
+    if (tab) setTab(tab.dataset.tab);
+  });
+  byId("tabs").addEventListener("keydown", handleTabKeydown);
+
+  buildKpis();
   buildColumns();
   state.tasks = seedTasks();
   renderBoard();

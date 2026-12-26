@@ -2,11 +2,14 @@
 
 IT PMO Kanban board: a single-page demo and training tool for a **fictitious** bank's internal IT PMO. All data is made up, and it is not affiliated with any real bank.
 
-![IT PMO Kanban board with Backlog, In Progress, Blocked and Done columns](docs/screenshot.png)
+![IT PMO dashboard with KPI boxes, view tabs and a four-column Kanban board](docs/screenshot.png)
 
 ## Features
 
-- Four columns (Backlog, In Progress, Blocked, Done) with task counts and a header summary
+- Cute retro design with animation, which is turned off when the system asks for reduced motion
+- Big KPI boxes: total, percent complete, in progress, blocked, overdue and due in 7 days
+- Tabs for the Board, a due-date Timeline by project, and Status charts with project health
+- Four board columns (Backlog, In Progress, Blocked, Done) with task counts
 - Add and delete tasks
 - Move tasks by drag and drop or with the keyboard-friendly "Move" control
 - Filter by project, assignee and priority
