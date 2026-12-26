@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IT PMO — Kanban Board (Demo)</title>
+<style>
+/* ===================== Design tokens ===================== */
+:root {
+  --blue-900: #0a2450;
+  --blue-800: #0f346f;
+  --blue-700: #15489a;
+  --blue-500: #2f6fd6;
+  --blue-200: #bcd2f5;
+  --blue-100: #dde9fb;
+  --blue-50: #f2f6fd;
+  --white: #ffffff;
+  --text: #14213a;
+  --muted: #4d5a73;
+  --border: #cbd6e8;
+
+  --prio-critical: #c62828;
+  --prio-high: #d68a00;
+  --prio-medium: #2f6fd6;
+  --prio-low: #8a909c;
+
+  --danger: #b3261e;
+  --danger-bg: #fdecea;
+  --success: #1d6b3a;
+  --warning: #8a5a00;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --radius: 8px;
+}
+
+/* ===================== Base ===================== */
+* { box-sizing: border-box; }
+[hidden] { display: none; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--blue-50);
+}
+h1, h2, h3, p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--blue-500); outline-offset: 2px; }
+.app-header :focus-visible { outline-color: var(--white); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+
+.btn {
+  border: 1px solid var(--blue-700);
+  background: var(--white);
+  color: var(--blue-800);
+  border-radius: var(--radius);
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+}
+.btn:hover { background: var(--blue-100); }
+.btn-primary { background: var(--blue-700); color: var(--white); }
+.btn-primary:hover { background: var(--blue-800); }
+.btn:disabled { opacity: .6; cursor: progress; }
+.btn-small { padding: 2px var(--space-2); font-size: 12px; }
+
+/* ===================== Header ===================== */
+.app-header {
+  background: var(--blue-900);
+  color: var(--white);
+  padding: var(--space-3) var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+}
+.wordmark { font-size: 22px; letter-spacing: .04em; }
+.demo-note { font-size: 12px; color: var(--blue-200); }
+.summary {
+  display: flex; flex-wrap: wrap; gap: var(--space-2);
+  margin: 0 0 0 auto; padding: 0; list-style: none;
+}
+.summary li {
+  background: var(--blue-800);
+  border-radius: var(--radius);
+  padding: var(--space-1) var(--space-3);
+}
+.summary strong { margin-left: var(--space-1); }
+
+/* ===================== Layout ===================== */
+.layout { display: flex; align-items: flex-start; gap: var(--space-4); padding: var(--space-4); }
+.sidebar {
+  flex: 0 0 310px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+}
+.content { flex: 1; min-width: 0; }
+
+/* ===================== Form ===================== */
+.form-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
+.field { margin-bottom: var(--space-3); }
+.field label { display: block; font-weight: 600; margin-bottom: var(--space-1); }
+input, select, textarea {
+  width: 100%;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--space-2);
+}
+textarea { resize: vertical; min-height: 72px; }
+[aria-invalid="true"] { border-color: var(--danger); }
+.error { color: var(--danger); font-size: 12px; }
+
+/* ===================== Filter bar ===================== */
+.filters {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.filters .field { flex: 1 1 180px; margin: 0; }
+
+/* ===================== Board ===================== */
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.column {
+  background: var(--blue-100);
+  border: 2px solid transparent;
+  border-radius: var(--radius);
+  padding: var(--space-2);
+  min-height: 240px;
+}
+.column.drop-target { border: 2px dashed var(--blue-700); background: var(--blue-200); }
+.column h2 {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 15px; color: var(--blue-900); padding: var(--space-1) var(--space-1) var(--space-3);
+}
+.badge {
+  background: var(--blue-800); color: var(--white);
+  border-radius: 999px; padding: 0 var(--space-2); min-width: 26px;
+  text-align: center; font-size: 12px;
+}
+.cards { display: flex; flex-direction: column; gap: var(--space-2); }
+.empty { color: var(--muted); text-align: center; padding: var(--space-4) 0; }
+
+/* ===================== Cards ===================== */
+.card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--prio-low);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  cursor: grab;
+  overflow-wrap: anywhere;
+}
+.card.dragging { opacity: .5; }
+.card.prio-critical { border-left-color: var(--prio-critical); }
+.card.prio-high { border-left-color: var(--prio-high); }
+.card.prio-medium { border-left-color: var(--prio-medium); }
+.card.prio-low { border-left-color: var(--prio-low); }
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.task-id { font-size: 11px; color: var(--muted); font-weight: 600; }
+.icon-btn {
+  border: 0; background: transparent; color: var(--muted);
+  font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 4px;
+}
+.icon-btn:hover { background: var(--danger-bg); color: var(--danger); }
+.card h3 { font-size: 14px; margin: var(--space-1) 0 var(--space-2); }
+.meta { font-size: 12px; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0; }
+.pill, .tag, .overdue {
+  font-size: 11px; font-weight: 600; border-radius: 999px;
+  padding: 1px var(--space-2); border: 1px solid;
+}
+.pill-critical { background: #fdecea; border-color: var(--prio-critical); color: #8e1b1b; }
+.pill-high { background: #fff4dc; border-color: var(--prio-high); color: #6e4600; }
+.pill-medium { background: var(--blue-100); border-color: var(--prio-medium); color: var(--blue-800); }
+.pill-low { background: #eff0f3; border-color: var(--prio-low); color: #3f4550; }
+.tag { background: var(--blue-50); border-color: var(--border); color: var(--blue-900); }
+.overdue { background: var(--danger-bg); border-color: #f0b8b3; color: var(--danger); }
+.card-actions { display: flex; flex-wrap: wrap; gap: var(--space-1); align-items: center; }
+
+/* ===================== Toasts ===================== */
+.toasts {
+  position: fixed; right: var(--space-4); bottom: var(--space-4);
+  display: flex; flex-direction: column; gap: var(--space-2);
+  max-width: min(360px, calc(100vw - 32px)); z-index: 10;
+}
+.toast {
+  color: var(--white); border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4); box-shadow: 0 4px 14px rgba(10, 36, 80, .3);
+}
+.toast-success { background: var(--success); }
+.toast-warning { background: var(--warning); }
+
+/* ===================== Responsive ===================== */
+@media (max-width: 1100px) {
+  .layout { flex-direction: column; align-items: stretch; }
+  .sidebar { flex: none; }
+}
+@media (max-width: 767px) {
+  .app-header { padding: var(--space-3) var(--space-4); }
+  .summary { margin-left: 0; }
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .column { min-height: 0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================== Header ===================== -->
+<header class="app-header">
+  <div>
+    <h1 class="wordmark">IT PMO</h1>
+    <p class="demo-note">Demo/training tool. No data is saved: refreshing the page resets the board to the demo tasks.</p>
+  </div>
+  <ul class="summary" id="summary" aria-label="Task summary"></ul>
+  <button type="button" class="btn" id="toggle-form" aria-expanded="false" aria-controls="sidebar">+ Add Task</button>
+</header>
+
+<main class="layout">
+  <!-- ===================== Add Task form ===================== -->
+  <section class="sidebar" id="sidebar" aria-labelledby="form-title" hidden>
+    <div class="form-head">
+      <h2 id="form-title">Add Task</h2>
+      <button type="button" class="icon-btn" id="close-form" aria-label="Close add task panel">×</button>
+    </div>
+    <form id="task-form" novalidate>
+      <div class="field">
+        <label for="title">Task Title *</label>
+        <input id="title" name="title" type="text" maxlength="80" required aria-describedby="title-error">
+        <p class="error" id="title-error"></p>
+      </div>
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" maxlength="500" aria-describedby="description-error"></textarea>
+        <p class="error" id="description-error"></p>
+      </div>
+      <div class="field">
+        <label for="project">Project / Workstream</label>
+        <select id="project" name="project" aria-describedby="project-error"></select>
+        <p class="error" id="project-error"></p>
+      </div>
+      <div class="field">
+        <label for="category">Category</label>
+        <select id="category" name="category" aria-describedby="category-error"></select>
+        <p class="error" id="category-error"></p>
+      </div>
+      <div class="field">
+        <label for="assignee">Assignee *</label>
+        <input id="assignee" name="assignee" type="text" required aria-describedby="assignee-error">
+        <p class="error" id="assignee-error"></p>
+      </div>
+      <div class="field">
+        <label for="priority">Priority</label>
+        <select id="priority" name="priority" aria-describedby="priority-error"></select>
+        <p class="error" id="priority-error"></p>
+      </div>
+      <div class="field">
+        <label for="dueDate">Due Date *</label>
+        <input id="dueDate" name="dueDate" type="date" required aria-describedby="dueDate-error">
+        <p class="error" id="dueDate-error"></p>
+      </div>
+      <div class="field">
+        <label for="status">Status</label>
+        <select id="status" name="status" aria-describedby="status-error"></select>
+        <p class="error" id="status-error"></p>
+      </div>
+      <button type="submit" class="btn btn-primary" id="submit-btn">Add Task</button>
+    </form>
+  </section>
+
+  <div class="content">
+    <!-- ===================== Filter bar ===================== -->
+    <section aria-label="Filters">
+      <form class="filters" id="filter-form">
+        <div class="field">
+          <label for="filter-project">Project</label>
+          <select id="filter-project" name="project"></select>
+        </div>
+        <div class="field">
+          <label for="filter-assignee">Assignee contains</label>
+          <input id="filter-assignee" name="assignee" type="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="filter-priority">Priority</label>
+          <select id="filter-priority" name="priority"></select>
+        </div>
+        <button type="reset" class="btn">Clear filters</button>
+      </form>
+    </section>
+
+    <!-- ===================== Kanban board ===================== -->
+    <section class="board" id="board" aria-label="Kanban board"></section>
+  </div>
+</main>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- FormSubmit needs a one-time activation: the first submission sends a
+     confirmation email to the address in FORMSUBMIT_ENDPOINT, and submissions
+     are delivered only after the link in that email is clicked. -->
+<script>
+"use strict";
+
+/* ===================== CONFIG: change the email address here ===================== */
+const FORMSUBMIT_ENDPOINT = "https://formsubmit.co/ajax/YOUR_EMAIL@example.com";
+const REQUEST_TIMEOUT_MS = 10000;
+
+/* ===================== Constants ===================== */
+const STATUSES = ["Backlog", "In Progress", "Blocked", "Done"];
+const PRIORITIES = ["Critical", "High", "Medium", "Low"];
+const PROJECTS = ["Core Banking Upgrade", "Digital Channels", "Cybersecurity Uplift",
+  "Data & Analytics", "Infrastructure & Cloud", "Vendor Management"];
+const CATEGORIES = ["Application Development", "Infrastructure", "Cybersecurity",
+  "Data", "Compliance", "Vendor"];
+
+/* ===================== State (single source of truth, memory only) ===================== */
+const state = {
+  tasks: [],
+  filters: { project: "", assignee: "", priority: "" },
+  ui: { moveOpenId: null, confirmDeleteId: null, draggingId: null, sending: false },
+  nextNumber: 1
+};
+
+/* ===================== Helpers ===================== */
+const byId = (id) => document.getElementById(id);
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/* Local calendar date as YYYY-MM-DD, offset by a number of days. */
+function isoDate(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function formatDate(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function nextTaskId() {
+  return `UOB-ITPM-${String(state.nextNumber++).padStart(4, "0")}`;
+}
+
+function findTask(id) {
+  return state.tasks.find((t) => t.id === id);
+}
+
+function isOverdue(task) {
+  return task.status !== "Done" && task.dueDate < isoDate();
+}
+
+/* ===================== Seed data ===================== */
+function seedTasks() {
+  // [title, project, category, assignee, priority, days until due, status]
+  const rows = [
+    ["Migrate FX pricing service to AWS", PROJECTS[4], CATEGORIES[1], "Priya Nair", "High", 30, "In Progress"],
+    ["Patch CVE-2025-XXXX on branch teller VDI", PROJECTS[2], CATEGORIES[2], "Marcus Tan", "Critical", -3, "In Progress"],
+    ["UAT sign-off for mobile onboarding release 4.2", PROJECTS[1], CATEGORIES[0], "Aisha Rahman", "High", 7, "Blocked"],
+    ["Renew core ledger vendor support contract", PROJECTS[5], CATEGORIES[5], "Daniel Lim", "Medium", -6, "Blocked"],
+    ["Build data lineage report for regulatory returns", PROJECTS[3], CATEGORIES[4], "Wei Ling Goh", "Medium", 21, "Backlog"],
+    ["Decommission legacy file transfer server", PROJECTS[4], CATEGORIES[1], "Marcus Tan", "Low", 60, "Backlog"],
+    ["Core banking batch window performance test", PROJECTS[0], CATEGORIES[0], "Priya Nair", "High", 14, "Backlog"],
+    ["Roll out MFA for privileged admin accounts", PROJECTS[2], CATEGORIES[2], "Sofia Fernandez", "Critical", -10, "Done"]
+  ];
+  return rows.map(([title, project, category, assignee, priority, days, status]) => ({
+    id: nextTaskId(), title, description: "", project, category, assignee,
+    priority, dueDate: isoDate(days), status
+  }));
+}
+
+/* ===================== Filtering ===================== */
+function applyFilters(tasks) {
+  const { project, assignee, priority } = state.filters;
+  const needle = assignee.trim().toLowerCase();
+  return tasks.filter((t) =>
+    (!project || t.project === project) &&
+    (!priority || t.priority === priority) &&
+    (!needle || t.assignee.toLowerCase().includes(needle)));
+}
+
+/* ===================== Rendering ===================== */
+function renderCard(task) {
+  const id = escapeHtml(task.id);
+  const prio = escapeHtml(task.priority.toLowerCase());
+  const title = escapeHtml(task.title);
+  const moveOpen = state.ui.moveOpenId === task.id;
+  const confirming = state.ui.confirmDeleteId === task.id;
+
+  const moveOptions = moveOpen
+    ? STATUSES.filter((s) => s !== task.status).map((s) =>
+        `<button type="button" class="btn btn-small" data-action="move-to" data-id="${id}" data-status="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")
+    : "";
+
+  const deleteControl = confirming
+    ? `<span>Delete?</span>
+       <button type="button" class="btn btn-small" data-action="confirm-delete" data-id="${id}">Yes</button>
+       <button type="button" class="btn btn-small" data-action="cancel-delete" data-id="${id}">No</button>`
+    : `<button type="button" class="icon-btn" data-action="ask-delete" data-id="${id}" aria-label="Delete task ${id}">×</button>`;
+
+  return `
+    <article class="card prio-${prio}" draggable="true" data-card="${id}" aria-label="${id}: ${title}">
+      <div class="card-top">
+        <span class="task-id">${id}</span>
+        <span class="card-actions">${deleteControl}</span>
+      </div>
+      <h3>${title}</h3>
+      <p class="meta">${escapeHtml(task.project)}</p>
+      <p class="meta"><span aria-hidden="true">&#9787;</span> <span class="visually-hidden">Assignee:</span> ${escapeHtml(task.assignee)}</p>
+      <p class="meta">Due ${escapeHtml(formatDate(task.dueDate))}</p>
+      <div class="tags">
+        <span class="pill pill-${prio}">${escapeHtml(task.priority)}</span>
+        <span class="tag">${escapeHtml(task.category)}</span>
+        ${isOverdue(task) ? '<span class="overdue">Overdue</span>' : ""}
+      </div>
+      <div class="card-actions">
+        <button type="button" class="btn btn-small" data-action="toggle-move" data-id="${id}" aria-expanded="${moveOpen}" aria-label="Move task ${id}">Move &#9656;</button>
+        ${moveOptions}
+      </div>
+    </article>`;
+}
+
+function renderSummary() {
+  const items = [["Total", state.tasks.length]]
+    .concat(STATUSES.map((s) => [s, state.tasks.filter((t) => t.status === s).length]))
+    .concat([["Overdue", state.tasks.filter(isOverdue).length]]);
+  byId("summary").innerHTML = items
+    .map(([label, count]) => `<li>${escapeHtml(label)}<strong>${count}</strong></li>`).join("");
+}
+
+/* Builds the four column shells once; renderBoard() fills them. */
+function buildColumns() {
+  byId("board").innerHTML = STATUSES.map((status, i) => `
+    <section class="column" data-status="${escapeHtml(status)}" aria-labelledby="col-${i}">
+      <h2 id="col-${i}" tabindex="-1">${escapeHtml(status)} <span class="badge"></span></h2>
+      <div class="cards"></div>
+    </section>`).join("");
+}
+
+function renderBoard() {
+  // Remember which card control had focus so re-rendering does not lose it.
+  const active = document.activeElement;
+  const focusKey = active && byId("board").contains(active) && active.dataset.action
+    ? { id: active.dataset.id, action: active.dataset.action } : null;
+
+  const visible = applyFilters(state.tasks);
+  document.querySelectorAll(".column").forEach((column) => {
+    const tasks = visible.filter((t) => t.status === column.dataset.status);
+    column.querySelector(".badge").textContent = tasks.length;
+    column.querySelector(".cards").innerHTML =
+      tasks.map(renderCard).join("") || '<p class="empty">No tasks</p>';
+  });
+  renderSummary();
+
+  if (focusKey) focusControl(focusKey.id, focusKey.action);
+}
+
+function focusControl(id, action) {
+  const el = byId("board").querySelector(`[data-action="${action}"][data-id="${id}"]`);
+  if (el) el.focus();
+}
+
+/* ===================== Toasts ===================== */
+function showToast(message, type = "success") {
+  const toast = document.createElement("div");
+  toast.className = `toast toast-${type}`;
+  toast.textContent = `${type === "success" ? "✓" : "⚠"} ${message}`;
+  byId("toasts").appendChild(toast);
+  setTimeout(() => toast.remove(), type === "success" ? 4000 : 8000);
+}
+
+/* ===================== Task actions ===================== */
+function addTask(data) {
+  const task = { id: nextTaskId(), ...data };
+  state.tasks.push(task);
+  renderBoard();
+  return task;
+}
+
+function moveTask(id, status) {
+  const task = findTask(id);
+  if (!task || !STATUSES.includes(status) || task.status === status) return;
+  task.status = status;
+  state.ui.moveOpenId = null;
+  renderBoard();
+}
+
+function deleteTask(id) {
+  state.tasks = state.tasks.filter((t) => t.id !== id);
+  state.ui.confirmDeleteId = null;
+  renderBoard();
+}
+
+/* ===================== FormSubmit notification ===================== */
+async function notifyNewTask(task) {
+  // Nothing is sent until a real address replaces the placeholder.
+  if (FORMSUBMIT_ENDPOINT.includes("YOUR_EMAIL")) {
+    throw new Error("FORMSUBMIT_ENDPOINT has not been configured");
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(FORMSUBMIT_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        _subject: `[UOB IT PMO] New task ${task.id}: ${task.title}`,
+        _template: "table",
+        _captcha: "false",
+        "Task ID": task.id,
+        Title: task.title,
+        Description: task.description,
+        Project: task.project,
+        Category: task.category,
+        Assignee: task.assignee,
+        Priority: task.priority,
+        "Due Date": task.dueDate,
+        Status: task.status,
+        "Submitted At": new Date().toISOString()
+      })
+    });
+    if (!res.ok) throw new Error(`FormSubmit failed: ${res.status}`);
+    const result = await res.json();
+    // FormSubmit can answer HTTP 200 while reporting a failure in the body.
+    if (String(result.success) !== "true") throw new Error(`FormSubmit failed: ${result.message}`);
+    return result;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/* ===================== Form ===================== */
+function fillSelect(select, options, { placeholder, selected } = {}) {
+  const first = placeholder ? `<option value="">${escapeHtml(placeholder)}</option>` : "";
+  select.innerHTML = first + options.map((o) =>
+    `<option value="${escapeHtml(o)}"${o === selected ? " selected" : ""}>${escapeHtml(o)}</option>`).join("");
+}
+
+function readForm(form) {
+  const data = Object.fromEntries(new FormData(form));
+  ["title", "description", "assignee"].forEach((key) => { data[key] = data[key].trim(); });
+  return data;
+}
+
+function validateTask(data) {
+  const errors = {};
+  if (!data.title) errors.title = "Enter a task title.";
+  else if (data.title.length > 80) errors.title = "Title must be 80 characters or fewer.";
+  if (data.description.length > 500) errors.description = "Description must be 500 characters or fewer.";
+  if (!PROJECTS.includes(data.project)) errors.project = "Choose a project.";
+  if (!CATEGORIES.includes(data.category)) errors.category = "Choose a category.";
+  if (!data.assignee) errors.assignee = "Enter an assignee.";
+  if (!PRIORITIES.includes(data.priority)) errors.priority = "Choose a priority.";
+  if (!data.dueDate) errors.dueDate = "Enter a complete due date.";
+  else if (data.dueDate < isoDate()) errors.dueDate = "Due date cannot be in the past.";
+  if (!STATUSES.includes(data.status)) errors.status = "Choose a status.";
+  return errors;
+}
+
+function showErrors(form, errors) {
+  form.querySelectorAll("input, select, textarea").forEach((field) => {
+    const message = errors[field.name] || "";
+    byId(`${field.name}-error`).textContent = message;
+    field.setAttribute("aria-invalid", String(Boolean(message)));
+  });
+}
+
+function setSending(sending) {
+  state.ui.sending = sending;
+  const button = byId("submit-btn");
+  button.disabled = sending;
+  button.textContent = sending ? "Sending…" : "Add Task";
+}
+
+async function handleSubmit(event) {
+  event.preventDefault();
+  if (state.ui.sending) return;
+  const form = event.currentTarget;
+  const data = readForm(form);
+  const errors = validateTask(data);
+  showErrors(form, errors);
+  if (Object.keys(errors).length) {
+    form.querySelector('[aria-invalid="true"]').focus();
+    return;
+  }
+
+  // Optimistic UI: the card is on the board before the network call starts.
+  const task = addTask(data);
+  form.reset();
+  byId("title").focus();
+  const hidden = applyFilters([task]).length === 0;
+  showToast(`${task.id} added to ${task.status}${hidden ? " (hidden by the current filters)" : ""}.`);
+
+  setSending(true);
+  try {
+    await notifyNewTask(task);
+  } catch (error) {
+    console.warn(error);
+    const hint = location.protocol === "file:"
+      ? " Email needs the page to be served over http(s), not opened as a file." : "";
+    showToast(`Card added locally — email notification failed.${hint}`, "warning");
+  } finally {
+    setSending(false);
+  }
+}
+
+function setFormOpen(open) {
+  byId("sidebar").hidden = !open;
+  byId("toggle-form").setAttribute("aria-expanded", String(open));
+  if (open) {
+    byId("dueDate").min = isoDate();
+    byId("title").focus();
+  } else {
+    byId("toggle-form").focus();
+  }
+}
+
+/* ===================== Card events ===================== */
+function handleBoardClick(event) {
+  const button = event.target.closest("[data-action]");
+  if (!button) return;
+  const { action, id, status } = button.dataset;
+
+  if (action === "toggle-move") {
+    state.ui.moveOpenId = state.ui.moveOpenId === id ? null : id;
+    renderBoard();
+  } else if (action === "move-to") {
+    moveTask(id, status);
+    focusControl(id, "toggle-move");
+  } else if (action === "ask-delete") {
+    state.ui.confirmDeleteId = id;
+    renderBoard();
+    focusControl(id, "cancel-delete");
+  } else if (action === "cancel-delete") {
+    state.ui.confirmDeleteId = null;
+    renderBoard();
+    focusControl(id, "ask-delete");
+  } else if (action === "confirm-delete") {
+    const index = STATUSES.indexOf(findTask(id).status);
+    deleteTask(id);
+    byId(`col-${index}`).focus();
+    showToast(`${id} deleted.`);
+  }
+}
+
+function handleBoardKeydown(event) {
+  if (event.key !== "Escape") return;
+  const card = event.target.closest("[data-card]");
+  if (!card) return;
+  const id = card.dataset.card;
+  const wasMove = state.ui.moveOpenId === id;
+  if (!wasMove && state.ui.confirmDeleteId !== id) return;
+  state.ui.moveOpenId = null;
+  state.ui.confirmDeleteId = null;
+  renderBoard();
+  focusControl(id, wasMove ? "toggle-move" : "ask-delete");
+}
+
+/* ===================== Drag and drop ===================== */
+function clearDropTargets() {
+  document.querySelectorAll(".drop-target").forEach((el) => el.classList.remove("drop-target"));
+}
+
+function setupDragAndDrop() {
+  const board = byId("board");
+
+  board.addEventListener("dragstart", (event) => {
+    const card = event.target.closest("[data-card]");
+    if (!card) return;
+    state.ui.draggingId = card.dataset.card;
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", state.ui.draggingId);
+    card.classList.add("dragging");
+  });
+
+  board.addEventListener("dragover", (event) => {
+    const column = event.target.closest(".column");
+    if (!column || !state.ui.draggingId) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+    if (!column.classList.contains("drop-target")) {
+      clearDropTargets();
+      column.classList.add("drop-target");
+    }
+  });
+
+  board.addEventListener("dragleave", (event) => {
+    if (!board.contains(event.relatedTarget)) clearDropTargets();
+  });
+
+  board.addEventListener("drop", (event) => {
+    const column = event.target.closest(".column");
+    if (!column || !state.ui.draggingId) return;
+    event.preventDefault();
+    const id = state.ui.draggingId;
+    state.ui.draggingId = null;
+    clearDropTargets();
+    moveTask(id, column.dataset.status);
+  });
+
+  board.addEventListener("dragend", (event) => {
+    state.ui.draggingId = null;
+    clearDropTargets();
+    const card = event.target.closest("[data-card]");
+    if (card) card.classList.remove("dragging");
+  });
+}
+
+/* ===================== Start-up ===================== */
+function init() {
+  fillSelect(byId("project"), PROJECTS);
+  fillSelect(byId("category"), CATEGORIES);
+  fillSelect(byId("priority"), PRIORITIES, { selected: "Medium" });
+  fillSelect(byId("status"), STATUSES, { selected: "Backlog" });
+  fillSelect(byId("filter-project"), PROJECTS, { placeholder: "All projects" });
+  fillSelect(byId("filter-priority"), PRIORITIES, { placeholder: "All priorities" });
+  byId("dueDate").min = isoDate();
+
+  const filterForm = byId("filter-form");
+  filterForm.addEventListener("input", (event) => {
+    state.filters[event.target.name] = event.target.value;
+    renderBoard();
+  });
+  filterForm.addEventListener("submit", (event) => event.preventDefault());
+  filterForm.addEventListener("reset", () => {
+    state.filters = { project: "", assignee: "", priority: "" };
+    renderBoard();
+  });
+
+  byId("task-form").addEventListener("submit", handleSubmit);
+  byId("toggle-form").addEventListener("click", () => setFormOpen(byId("sidebar").hidden));
+  byId("close-form").addEventListener("click", () => setFormOpen(false));
+  byId("board").addEventListener("click", handleBoardClick);
+  byId("board").addEventListener("keydown", handleBoardKeydown);
+  setupDragAndDrop();
+
+  buildColumns();
+  state.tasks = seedTasks();
+  renderBoard();
+}
+
+init();
+</script>
+</body>
+</html>
