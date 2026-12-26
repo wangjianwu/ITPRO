@@ -10,6 +10,8 @@ IT PMO Kanban board: a single-page demo and training tool for a **fictitious** b
 - Big KPI boxes: total, percent complete, in progress, blocked, overdue and due in 7 days
 - Tabs for the Board, a due-date Timeline by project, and Status charts with project health
 - Four board columns (Backlog, In Progress, Blocked, Done) with task counts
+- Built-in chat assistant that looks up tasks on the page (not generative AI) and speaks its greeting
+- A pop-up reminder of the IT meeting after 10 seconds on the page
 - Add and delete tasks
 - Move tasks by drag and drop or with the keyboard-friendly "Move" control
 - Filter by project, assignee and priority

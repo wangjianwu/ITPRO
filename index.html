@@ -267,7 +267,7 @@ textarea { resize: vertical; min-height: 72px; }
 
 /* ===================== Toasts and confetti ===================== */
 .toasts {
-  position: fixed; right: var(--space-4); bottom: var(--space-4);
+  position: fixed; left: var(--space-4); bottom: var(--space-4);
   display: flex; flex-direction: column; gap: var(--space-2);
   max-width: min(360px, calc(100vw - 32px)); z-index: 10;
 }
@@ -281,6 +281,45 @@ textarea { resize: vertical; min-height: 72px; }
   position: fixed; top: -12px; width: 10px; height: 14px; border: 1.5px solid var(--ink);
   pointer-events: none; z-index: 20; animation: fall 1.4s ease-in forwards;
 }
+
+/* ===================== Meeting reminder ===================== */
+.meeting {
+  margin: auto; width: min(360px, calc(100vw - 32px)); text-align: center;
+  color: var(--ink); background: var(--cream); border: var(--line); border-radius: 24px;
+  box-shadow: 6px 6px 0 var(--ink); padding: var(--space-4);
+}
+.meeting[open] { animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+.meeting::backdrop { background: rgba(20, 37, 74, .55); }
+.meeting-face { font-size: 48px; line-height: 1.2; animation: bob 1.6s ease-in-out infinite; }
+.meeting h2 { font-family: var(--font-display); margin: var(--space-2) 0; }
+.meeting-details { background: var(--butter); border: 2px solid var(--ink); border-radius: var(--radius); padding: var(--space-3); font-weight: 700; }
+.meeting-must { display: inline-block; background: var(--pink); border: 2px solid var(--ink); border-radius: 999px; padding: 0 var(--space-3); margin: var(--space-3) 0; font-weight: 700; }
+
+/* ===================== Chat assistant ===================== */
+body { padding-bottom: 96px; }
+.chat-toggle {
+  position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 9;
+  width: 64px; height: 64px; border-radius: 50%; border: var(--line); box-shadow: var(--shadow);
+  background: var(--pink); font-size: 30px; cursor: pointer; animation: bob 2.4s ease-in-out infinite;
+}
+.chat-panel {
+  position: fixed; right: var(--space-4); bottom: 92px; z-index: 9;
+  width: min(360px, calc(100vw - 32px)); height: min(480px, calc(100vh - 120px));
+  display: flex; flex-direction: column; overflow: hidden; color: var(--ink);
+  background: var(--cream); border: var(--line); border-radius: 22px; box-shadow: var(--shadow);
+  animation: pop .25s ease-out;
+}
+.chat-panel[hidden] { display: none; }
+.chat-head { display: flex; justify-content: space-between; align-items: center; background: var(--lilac); border-bottom: var(--line); padding: var(--space-2) var(--space-3); }
+.chat-head h2 { font-family: var(--font-display); font-size: 16px; }
+.chat-head p { font-size: 11px; }
+.chat-log { flex: 1; overflow-y: auto; padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-2); }
+.chat-msg { max-width: 90%; border: 2px solid var(--ink); border-radius: 14px; padding: var(--space-2) var(--space-3); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.chat-bot { align-self: flex-start; background: #fff; border-bottom-left-radius: 3px; }
+.chat-user { align-self: flex-end; background: var(--mint); border-bottom-right-radius: 3px; }
+.chat-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); padding: 0 var(--space-3) var(--space-2); }
+.chat-form { display: flex; gap: var(--space-2); padding: var(--space-3); border-top: var(--line); }
+.chat-form input { flex: 1; min-width: 0; }
 
 /* ===================== Motion ===================== */
 @keyframes bob { 50% { transform: translateY(-6px); } }
@@ -315,6 +354,8 @@ textarea { resize: vertical; min-height: 72px; }
   .tl-row { grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1) var(--space-2); }
   .tl-row .tl-track { grid-column: 1 / -1; grid-row: 2; }
   .tl-axis { display: none; }
+  .toasts { top: var(--space-4); bottom: auto; }
+  .chat-panel { height: min(440px, calc(100vh - 200px)); }
 }
 </style>
 </head>
@@ -426,6 +467,33 @@ textarea { resize: vertical; min-height: 72px; }
 </main>
 
 <div class="toasts" id="toasts" aria-live="polite"></div>
+
+<dialog class="meeting" id="meeting-dialog" aria-labelledby="meeting-title">
+  <div class="meeting-face" aria-hidden="true">🐱📅</div>
+  <h2 id="meeting-title">Psst! IT Meeting ✨</h2>
+  <p class="meeting-details">Wednesday, 30 December 2026<br>🕙 10:00 AM · 📍 Room 888</p>
+  <p class="meeting-must">⚠ Attendance is mandatory</p>
+  <form method="dialog">
+    <button type="submit" class="btn btn-primary" autofocus>Got it, I'll be there! 💖</button>
+  </form>
+</dialog>
+
+<button type="button" class="chat-toggle" id="chat-toggle" aria-label="IT assistant" aria-expanded="false" aria-controls="chat-panel"><span aria-hidden="true">🤖</span></button>
+<section class="chat-panel" id="chat-panel" aria-labelledby="chat-title" hidden>
+  <div class="chat-head">
+    <div>
+      <h2 id="chat-title">IT Assistant 💬</h2>
+      <p>Built-in search of this board. Not generative AI.</p>
+    </div>
+    <button type="button" class="icon-btn" id="chat-close" aria-label="Close IT assistant">×</button>
+  </div>
+  <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+  <div class="chat-chips" id="chat-chips"></div>
+  <form class="chat-form" id="chat-form" autocomplete="off">
+    <input id="chat-input" type="text" maxlength="200" aria-label="Your question" placeholder="Ask about tasks…">
+    <button type="submit" class="btn btn-primary">Send</button>
+  </form>
+</section>
 
 <!-- FormSubmit needs a one-time activation: the first submission sends a
      confirmation email to the address in FORMSUBMIT_ENDPOINT, and submissions
@@ -1082,6 +1150,153 @@ function setupDragAndDrop() {
   });
 }
 
+/* ===================== Chat assistant ===================== */
+/* Retrieval only: each answer is looked up in state.tasks and the notes below
+   at the time of asking. Board filters are ignored. Nothing leaves the page. */
+const CHAT_GREETING = "Hi I am your IT assistant, how can i help you ?";
+const CHAT_EXAMPLES = ["What is overdue?", "Blocked tasks", "Due this week", "Count by status", "When is the IT meeting?"];
+const CHAT_NOTES = [
+  [/meeting|room|attend/, "IT meeting: Wednesday, 30 December 2026, 10:00 AM, Room 888. Attendance is mandatory."],
+  [/\b(add|create|new)\b/, "To add a task, press \u201C+ Add Task\u201D at the top, fill in the form and submit."],
+  [/\b(move|drag)\b/, "To move a task, drag its card to another column, or press \u201CMove\u201D on the card."],
+  [/\b(delete|remove)\b/, "To delete a task, press \u00D7 on its card, then confirm with \u201CYes\u201D."],
+  [/\b(save|saved|refresh|reset)\b/, "Nothing is saved: refreshing the page resets the board to the demo tasks."]
+];
+const CHAT_PROJECT_WORDS = [/core banking/, /digital/, /cyber ?security/, /analytics/, /infrastructure|cloud/, /vendor/];
+const CHAT_STOPWORDS = new Set("a all an and any are about for from give have how is it list me of on show task tasks the there to what when which who with you".split(" "));
+
+const chatWords = (text) => (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 1 && !CHAT_STOPWORDS.has(w));
+
+function chatTaskLine(t) {
+  return `\u2022 ${t.id}: ${t.title}\n   ${t.assignee} \u00B7 ${t.priority} \u00B7 ${t.status} \u00B7 due ${formatDate(t.dueDate)}${isOverdue(t) ? " \u00B7 \u25B2 Overdue" : ""}`;
+}
+
+function chatList(heading, tasks) {
+  return tasks.length ? `${heading} (${tasks.length}):\n${tasks.map(chatTaskLine).join("\n")}` : `${heading}: none found.`;
+}
+
+/* Narrows the tasks by everything recognised in the question. */
+function chatFilter(q) {
+  let tasks = state.tasks;
+  const labels = [];
+  const keep = (label, test) => { labels.push(label); tasks = tasks.filter(test); };
+
+  const number = q.match(/(?:itpm-?|task #?)\s*(\d+)/);
+  if (number) keep(`Task ${number[1]}`, (t) => Number(t.id.slice(-4)) === Number(number[1]));
+
+  const asked = new Set(chatWords(q));
+  const people = [...new Set(state.tasks.map((t) => t.assignee))]
+    .filter((name) => chatWords(name).some((w) => asked.has(w)));
+  if (people.length) keep(people.join(" / "), (t) => people.includes(t.assignee));
+
+  const project = PROJECTS.find((_, i) => CHAT_PROJECT_WORDS[i].test(q));
+  if (project) keep(project, (t) => t.project === project);
+
+  const status = STATUSES.find((s) => new RegExp(`\\b${s.toLowerCase()}\\b`).test(q));
+  if (status) keep(status, (t) => t.status === status);
+
+  const priority = PRIORITIES.find((p) => new RegExp(`\\b${p.toLowerCase()}\\b`).test(q));
+  if (priority) keep(`${priority} priority`, (t) => t.priority === priority);
+
+  if (/overdue|\blate\b/.test(q)) keep("Overdue", isOverdue);
+  if (/week|7 days|due soon/.test(q)) {
+    keep("Due in 7 days", (t) => t.status !== "Done" && t.dueDate >= isoDate() && t.dueDate <= isoDate(7));
+  }
+  return { tasks, labels };
+}
+
+/* Ranks tasks by how many question words appear in their text. */
+function chatSearch(q) {
+  const asked = chatWords(q);
+  const scored = state.tasks.map((task) => {
+    const words = new Set(chatWords(`${task.title} ${task.description} ${task.category}`));
+    return { task, score: asked.filter((w) => words.has(w)).length };
+  }).filter((hit) => hit.score > 0);
+  return scored.sort((a, b) => b.score - a.score).slice(0, 3).map((hit) => hit.task);
+}
+
+function chatAnswer(question) {
+  const q = question.toLowerCase();
+  const note = CHAT_NOTES.find(([pattern]) => pattern.test(q));
+  if (note) return note[1];
+
+  const { tasks, labels } = chatFilter(q);
+  if (/count|how many|summary|by (status|priority)/.test(q)) {
+    if (/priority/.test(q) && !labels.length) {
+      return `All tasks by priority:\n${PRIORITIES.map((p) => `\u2022 ${p}: ${state.tasks.filter((t) => t.priority === p).length}`).join("\n")}`;
+    }
+    if (labels.length) return `${labels.join(", ")}: ${tasks.length} task(s).`;
+    return `All ${state.tasks.length} tasks by status:\n${STATUSES.map((s) => `\u2022 ${s}: ${countStatus(state.tasks, s)}`).join("\n")}`;
+  }
+  if (labels.length) return chatList(labels.join(", "), tasks);
+
+  const hits = chatSearch(q);
+  if (hits.length) return chatList("Closest matches", hits);
+  if (/^(hi|hello|hey)\b/.test(q)) return CHAT_GREETING;
+  return "I can answer about overdue, blocked or due-this-week tasks, a person, a project, counts, and the IT meeting. Try a button below.";
+}
+
+function chatSay(text, who) {
+  const message = document.createElement("p");
+  message.className = `chat-msg chat-${who}`;
+  message.textContent = text;
+  byId("chat-log").appendChild(message);
+  // Show the start of a long answer, not its end.
+  byId("chat-log").scrollTop = message.offsetTop - byId("chat-log").offsetTop;
+}
+
+function chatAsk(question) {
+  chatSay(question, "user");
+  chatSay(chatAnswer(question), "bot");
+}
+
+/* Browser's built-in speech. The greeting is also shown as text. */
+function speakGreeting() {
+  if (!("speechSynthesis" in window)) return;
+  const speech = new SpeechSynthesisUtterance(CHAT_GREETING);
+  speech.lang = "en-US";
+  speech.pitch = 1.3;
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(speech);
+}
+
+function setChatOpen(open) {
+  byId("chat-panel").hidden = !open;
+  byId("chat-toggle").setAttribute("aria-expanded", String(open));
+  if (open) {
+    if (!byId("chat-log").childElementCount) chatSay(CHAT_GREETING, "bot");
+    speakGreeting();
+    byId("chat-input").focus();
+  } else {
+    if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+    byId("chat-toggle").focus();
+  }
+}
+
+function setupChat() {
+  byId("chat-toggle").addEventListener("click", () => setChatOpen(byId("chat-panel").hidden));
+  byId("chat-close").addEventListener("click", () => setChatOpen(false));
+  byId("chat-panel").addEventListener("keydown", (event) => {
+    if (event.key === "Escape") setChatOpen(false);
+  });
+  CHAT_EXAMPLES.forEach((example) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "btn btn-small";
+    chip.textContent = example;
+    chip.addEventListener("click", () => chatAsk(example));
+    byId("chat-chips").appendChild(chip);
+  });
+  byId("chat-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = byId("chat-input");
+    const question = input.value.trim();
+    if (!question) return;
+    input.value = "";
+    chatAsk(question);
+  });
+}
+
 /* ===================== Start-up ===================== */
 function init() {
   fillSelect(byId("project"), PROJECTS);
@@ -1109,6 +1324,7 @@ function init() {
   byId("board").addEventListener("click", handleBoardClick);
   byId("board").addEventListener("keydown", handleBoardKeydown);
   setupDragAndDrop();
+  setupChat();
 
   byId("tabs").addEventListener("click", (event) => {
     const tab = event.target.closest("[data-tab]");
@@ -1120,6 +1336,9 @@ function init() {
   buildColumns();
   state.tasks = seedTasks();
   renderBoard();
+
+  // Once per page load, after 10 seconds on the page.
+  setTimeout(() => byId("meeting-dialog").showModal(), 10000);
 }
 
 init();
